@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sisters Chaos Ultra Edition</title>
+<style>
+body { margin:0; overflow:hidden; background:black; font-family:sans-serif; }
+canvas { display:block; }
+#ui {
+  position:absolute; top:10px; left:50%; transform:translateX(-50%);
+  color:white; text-align:center;
+}
+button { padding:8px 12px; margin:5px; border:none; border-radius:6px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="ui">
+  <h2>🔥 Sisters Chaos ULTRA 🔥</h2>
+  <button onclick="powerCalm()">✨ Power Calm</button>
+  <button onclick="powerAttack()">💥 Power Attack</button>
+  <div id="status"></div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+// PARALLAX BACKGROUND
+let stars = Array.from({length:100},()=>({x:Math.random()*canvas.width,y:Math.random()*canvas.height,s:Math.random()*2}));
+
+// CHARACTERS WITH "FACE STATES"
+let rakhi = {x:200,y:300,mood:50};
+let ara = {x:800,y:300,mood:50};
+
+let particles=[];
+
+function drawFace(char,color){
+  ctx.beginPath();
+  ctx.arc(char.x,char.y,50,0,Math.PI*2);
+  ctx.fillStyle=color;
+  ctx.fill();
+
+  ctx.fillStyle='white';
+  ctx.beginPath();
+  ctx.arc(char.x-15,char.y-10,5,0,Math.PI*2);
+  ctx.arc(char.x+15,char.y-10,5,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.beginPath();
+  if(char.mood>70){
+    ctx.moveTo(char.x-20,char.y+20);
+    ctx.lineTo(char.x+20,char.y+10);
+  } else if(char.mood<30){
+    ctx.moveTo(char.x-20,char.y+10);
+    ctx.lineTo(char.x+20,char.y+20);
+  } else {
+    ctx.moveTo(char.x-20,char.y+15);
+    ctx.lineTo(char.x+20,char.y+15);
+  }
+  ctx.strokeStyle='white'; ctx.stroke();
+}
+
+function createParticles(x,y,color){
+  for(let i=0;i<15;i++){
+    particles.push({x,y,vx:(Math.random()-0.5)*5,vy:(Math.random()-0.5)*5,life:50,color});
+  }
+}
+
+function updateParticles(){
+  particles.forEach((p,i)=>{
+    p.x+=p.vx; p.y+=p.vy; p.life--;
+    ctx.fillStyle=p.color;
+    ctx.fillRect(p.x,p.y,3,3);
+    if(p.life<=0) particles.splice(i,1);
+  });
+}
+
+// POWERS
+function powerCalm(){
+  rakhi.mood-=20; ara.mood-=20;
+  createParticles(rakhi.x,rakhi.y,'cyan');
+  createParticles(ara.x,ara.y,'cyan');
+}
+
+function powerAttack(){
+  rakhi.mood+=15; ara.mood+=15;
+  createParticles(rakhi.x,rakhi.y,'red');
+  createParticles(ara.x,ara.y,'orange');
+  screenShake=10;
+}
+
+// AI INTERACTION
+function aiBehavior(){
+  if(Math.random()<0.02){
+    ara.mood+=10; createParticles(ara.x,ara.y,'orange');
+  }
+  if(Math.random()<0.02){
+    rakhi.mood+=10; createParticles(rakhi.x,rakhi.y,'pink');
+  }
+}
+
+// SCREEN SHAKE
+let screenShake=0;
+
+function drawBackground(){
+  ctx.fillStyle='black'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  stars.forEach(s=>{
+    ctx.fillStyle='white';
+    ctx.fillRect(s.x,s.y,s.s,s.s);
+    s.y+=s.s*0.2;
+    if(s.y>canvas.height) s.y=0;
+  });
+}
+
+function loop(){
+  ctx.save();
+  if(screenShake>0){
+    ctx.translate((Math.random()-0.5)*10,(Math.random()-0.5)*10);
+    screenShake--;
+  }
+
+  drawBackground();
+
+  rakhi.mood+=Math.random()*0.3;
+  ara.mood+=Math.random()*0.3;
+
+  aiBehavior();
+
+  drawFace(rakhi,'pink');
+  drawFace(ara,'red');
+
+  updateParticles();
+
+  ctx.restore();
+
+  if(rakhi.mood>100||ara.mood>100){
+    document.getElementById('status').innerText="💥 TOTAL CHAOS!";
+  } else {
+    document.getElementById('status').innerText="Balance them... tension rising";
+  }
+
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
